@@ -341,7 +341,7 @@ def plotar_graficos_destacados(disciplinas_dados, temp_dir):
     
     if freq_global < LIMITE_APROVACAO_FREQ:
         plt.figtext(0.5, 0.02,
-                   "⚠️ Atenção: Risco de Reprovação por Baixa Frequência",
+                   "Atenção: Risco de Reprovação por Baixa Frequência",
                    ha="center", fontsize=11, color="red", weight='bold')
     
     plt.tight_layout()
@@ -442,7 +442,7 @@ def gerar_relatorio_pdf(df, disciplinas_dados, grafico1_path, grafico2_path):
     if disciplinas_risco:
         for disc, avisos in disciplinas_risco:
             pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(0, 7, f'• {disc}:', 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+            pdf.cell(0, 7, f'- {disc}:', 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
             pdf.set_font('Helvetica', '', 10)
             for aviso in avisos:
                 pdf.cell(10)  # Indentação
