@@ -276,7 +276,7 @@ def processar_boletim(file):
 # Interface Gradio
 iface = gr.Interface(
     fn=processar_boletim,
-    inputs=gr.File(label="Upload do Boletim (PDF)", type="filepath"),
+    inputs=gr.File(label="Upload do Boletim (PDF)"),  # Removido o type="filepath"
     outputs=[
         gr.File(label="Relatório (PDF)"),
         gr.Textbox(label="Status")
