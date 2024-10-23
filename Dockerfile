@@ -6,26 +6,17 @@ RUN apt-get update && apt-get install -y \
     python3-opencv \
     libgl1-mesa-glx \
     fonts-liberation \
+    fontconfig \
     && rm -rf /var/lib/apt/lists/*
 
-# Criar diretórios necessários e definir permissões
-RUN mkdir -p /root/.config/matplotlib && \
+# Configurar diretórios e permissões para fontconfig e matplotlib
+RUN mkdir -p /usr/share/fonts/truetype/liberation && \
     mkdir -p /root/.cache/matplotlib && \
-    chmod -R 777 /root/.config/matplotlib && \
-    chmod -R 777 /root/.cache/matplotlib
+    mkdir -p /root/.config/fontconfig && \
+    chmod -R 777 /root/.cache/matplotlib && \
+    chmod -R 777 /root/.config/fontconfig
 
 # Configurar diretório de trabalho
 WORKDIR /code
 
-# Copiar requirements e instalar dependências Python
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copiar o código da aplicação
-COPY app.py .
-
-# Configurar variável de ambiente para o matplotlib
-ENV MPLCONFIGDIR=/tmp/matplotlib
-
-# Comando para iniciar a aplicação
-CMD ["python", "app.py"]
+#
