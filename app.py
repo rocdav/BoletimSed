@@ -204,7 +204,6 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
     if n_disciplinas == 0:
         raise ValueError("Nenhuma disciplina válida encontrada para plotar.")
     
-    # Calcular tamanho da figura para A4 (proporção 1:√2)
     plt.figure(figsize=(11.69, 8.27))  # Tamanho A4 em polegadas
     
     cores = gerar_paleta_cores(n_disciplinas)
@@ -213,23 +212,39 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
     
     plt.grid(True, linestyle='--', alpha=0.3, zorder=0)
     
-    # Configurar deslocamentos para evitar sobreposição
-    deslocamentos = np.linspace(-0.1, 0.1, n_disciplinas)
+    # Dicionário para armazenar valores por posição
+    notas_por_posicao = {}
     
+    # Primeira passagem: coletar todos os valores
     for idx, disc_data in enumerate(disciplinas_dados):
         notas = pd.Series(disc_data['notas'])
         bimestres_cursados = disc_data['bimestres_cursados']
-        desloc = deslocamentos[idx]  # Valor de deslocamento para esta disciplina
+        
+        if bimestres_cursados:
+            notas_validas = [nota for i, nota in enumerate(notas, 1) if i in bimestres_cursados and nota is not None]
+            bimestres = [bim for bim in bimestres_cursados if notas[bim-1] is not None]
+            
+            for bim, nota in zip(bimestres, notas_validas):
+                if nota is not None:
+                    # Arredonda para uma casa decimal para agrupar valores próximos
+                    nota_arredondada = round(nota, 1)
+                    if bim not in notas_por_posicao:
+                        notas_por_posicao[bim] = {}
+                    if nota_arredondada not in notas_por_posicao[bim]:
+                        notas_por_posicao[bim][nota_arredondada] = []
+                    notas_por_posicao[bim][nota_arredondada].append(idx)
+
+    # Segunda passagem: plotar os pontos e anotações
+    for idx, disc_data in enumerate(disciplinas_dados):
+        notas = pd.Series(disc_data['notas'])
+        bimestres_cursados = disc_data['bimestres_cursados']
         
         if bimestres_cursados:
             notas_validas = [nota for i, nota in enumerate(notas, 1) if i in bimestres_cursados and nota is not None]
             bimestres = [bim for bim in bimestres_cursados if notas[bim-1] is not None]
             
             if notas_validas:
-                # Aplicar deslocamento aos bimestres para evitar sobreposição
-                bimestres_deslocados = [b + desloc for b in bimestres]
-                
-                plt.plot(bimestres_deslocados, notas_validas,
+                plt.plot(bimestres, notas_validas,
                         color=cores[idx % len(cores)],
                         marker=marcadores[idx % len(marcadores)],
                         markersize=8,
@@ -238,13 +253,18 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
                         linestyle=estilos_linha[idx % len(estilos_linha)],
                         alpha=0.8)
                 
-                for x, y in zip(bimestres_deslocados, notas_validas):
-                    if y is not None:
-                        plt.annotate(f"{y:.1f}", (x, y),
-                                   textcoords="offset points",
-                                   xytext=(0, 5),
-                                   ha='center',
-                                   fontsize=8)
+                # Adicionar anotações apenas para o primeiro ponto de cada valor único
+                for bim, nota in zip(bimestres, notas_validas):
+                    if nota is not None:
+                        nota_arredondada = round(nota, 1)
+                        # Adicionar anotação apenas se este for o primeiro índice para este valor
+                        if notas_por_posicao[bim][nota_arredondada][0] == idx:
+                            plt.annotate(f"{nota_arredondada:.1f}",
+                                       (bim, nota),
+                                       textcoords="offset points",
+                                       xytext=(0, 5),
+                                       ha='center',
+                                       fontsize=8)
     
     plt.title('Evolução das Médias por Disciplina ao Longo dos Bimestres',
              pad=20, fontsize=12, fontweight='bold')
