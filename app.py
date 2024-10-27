@@ -40,7 +40,7 @@ FORMACAO_BASICA = {
         'BIOLOGIA',
         'FISICA',
         'QUIMICA',
-        'INGLES',
+        'INGLÊS',
         'FILOSOFIA',
         'SOCIOLOGIA',
         'ARTE',
