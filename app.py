@@ -212,39 +212,46 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
     
     plt.grid(True, linestyle='--', alpha=0.3, zorder=0)
     
+    # Configurar deslocamentos para evitar sobreposição
+    deslocamentos = np.linspace(-0.1, 0.1, n_disciplinas)
+    
     # Dicionário para armazenar valores por posição
     notas_por_posicao = {}
     
-    # Primeira passagem: coletar todos os valores
+    # Primeira passagem: coletar todos os valores considerando os deslocamentos
     for idx, disc_data in enumerate(disciplinas_dados):
         notas = pd.Series(disc_data['notas'])
         bimestres_cursados = disc_data['bimestres_cursados']
+        desloc = deslocamentos[idx]
         
         if bimestres_cursados:
             notas_validas = [nota for i, nota in enumerate(notas, 1) if i in bimestres_cursados and nota is not None]
-            bimestres = [bim for bim in bimestres_cursados if notas[bim-1] is not None]
+            bimestres = [bim + desloc for bim in bimestres_cursados if notas[bim-1] is not None]
             
             for bim, nota in zip(bimestres, notas_validas):
                 if nota is not None:
                     # Arredonda para uma casa decimal para agrupar valores próximos
                     nota_arredondada = round(nota, 1)
-                    if bim not in notas_por_posicao:
-                        notas_por_posicao[bim] = {}
-                    if nota_arredondada not in notas_por_posicao[bim]:
-                        notas_por_posicao[bim][nota_arredondada] = []
-                    notas_por_posicao[bim][nota_arredondada].append(idx)
+                    bim_arredondado = round(bim, 1)  # Considerar posição com deslocamento
+                    if bim_arredondado not in notas_por_posicao:
+                        notas_por_posicao[bim_arredondado] = {}
+                    if nota_arredondada not in notas_por_posicao[bim_arredondado]:
+                        notas_por_posicao[bim_arredondado][nota_arredondada] = []
+                    notas_por_posicao[bim_arredondado][nota_arredondada].append((idx, bim))
 
     # Segunda passagem: plotar os pontos e anotações
     for idx, disc_data in enumerate(disciplinas_dados):
         notas = pd.Series(disc_data['notas'])
         bimestres_cursados = disc_data['bimestres_cursados']
+        desloc = deslocamentos[idx]
         
         if bimestres_cursados:
             notas_validas = [nota for i, nota in enumerate(notas, 1) if i in bimestres_cursados and nota is not None]
             bimestres = [bim for bim in bimestres_cursados if notas[bim-1] is not None]
+            bimestres_deslocados = [bim + desloc for bim in bimestres]
             
             if notas_validas:
-                plt.plot(bimestres, notas_validas,
+                plt.plot(bimestres_deslocados, notas_validas,
                         color=cores[idx % len(cores)],
                         marker=marcadores[idx % len(marcadores)],
                         markersize=8,
@@ -254,13 +261,14 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
                         alpha=0.8)
                 
                 # Adicionar anotações apenas para o primeiro ponto de cada valor único
-                for bim, nota in zip(bimestres, notas_validas):
+                for bim_orig, bim_desloc, nota in zip(bimestres, bimestres_deslocados, notas_validas):
                     if nota is not None:
                         nota_arredondada = round(nota, 1)
+                        bim_arredondado = round(bim_desloc, 1)
                         # Adicionar anotação apenas se este for o primeiro índice para este valor
-                        if notas_por_posicao[bim][nota_arredondada][0] == idx:
+                        if notas_por_posicao[bim_arredondado][nota_arredondada][0][0] == idx:
                             plt.annotate(f"{nota_arredondada:.1f}",
-                                       (bim, nota),
+                                       (bim_desloc, nota),
                                        textcoords="offset points",
                                        xytext=(0, 5),
                                        ha='center',
