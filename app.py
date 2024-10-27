@@ -594,18 +594,14 @@ def processar_boletim(file):
         temp_dir = tempfile.mkdtemp()
         print(f"Diretório temporário criado: {temp_dir}")
         
-        if not hasattr(file, 'name') or not os.path.exists(file.name):
-            return None, "Arquivo inválido ou corrompido."
-            
-        if os.path.getsize(file.name) == 0:
-            return None, "O arquivo está vazio."
-        
+        # Salvar o arquivo binário como um arquivo PDF temporário
         temp_pdf = os.path.join(temp_dir, 'boletim.pdf')
-        shutil.copy2(file.name, temp_pdf)
-        print(f"PDF copiado para: {temp_pdf}")
+        with open(temp_pdf, 'wb') as f:
+            f.write(file)  # Salva os bytes do arquivo no disco
+        print(f"PDF salvo temporariamente em: {temp_pdf}")
         
-        if not os.path.exists(temp_pdf) or os.path.getsize(temp_pdf) == 0:
-            return None, "Erro ao copiar o arquivo."
+        if os.path.getsize(temp_pdf) == 0:
+            return None, "O arquivo está vazio."
         
         print("Iniciando extração das tabelas...")
         df = extrair_tabelas_pdf(temp_pdf)
