@@ -741,7 +741,7 @@ iface = gr.Interface(
     fn=processar_boletim,
     inputs=gr.File(
         label="Upload do Boletim (PDF)",
-        type="binary",  # Especificar tipo binary
+        type="binary",  # Garante que receberemos os bytes
         file_types=[".pdf"]
     ),
     outputs=[
@@ -754,7 +754,4 @@ iface = gr.Interface(
 )
 
 if __name__ == "__main__":
-    iface.launch(
-        server_name="0.0.0.0",
-        share=True
-    )
+    iface.launch(server_name="0.0.0.0")
