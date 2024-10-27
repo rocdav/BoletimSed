@@ -712,12 +712,156 @@ iface = gr.Interface(
     title="Análise de Boletim Escolar",
     description="Faça upload do boletim em PDF para gerar um relatório com análises e visualizações.",
     allow_flagging="never",
-    examples=None,
-    cache_examples=False,
-    theme="default",
-    css="",  # Pode adicionar CSS customizado se necessário
-    elem_id="boletim_analyzer"
-)
+def extrair_dados_direto(conteudo):
+    """Extrai dados diretamente do texto."""
+    linhas = conteudo.split('\n')
+    info_aluno = {}
+    dados_disciplinas = []
+    
+    # Extrair informações do aluno
+    for i, linha in enumerate(linhas):
+        if 'Nome do Aluno:' in linha and i + 1 < len(linhas):
+            info_aluno['nome'] = linhas[i + 1].strip()
+    
+    # Encontrar o início das disciplinas
+    inicio_disciplinas = None
+    for i, linha in enumerate(linhas):
+        if 'Disciplina' in linha and 'Bimestre' in linha:
+            inicio_disciplinas = i + 1
+            break
+    
+    if inicio_disciplinas:
+        # Processar disciplinas até encontrar "Resultado Final" ou "Siglas"
+        for linha in linhas[inicio_disciplinas:]:
+            if 'Resultado Final' in linha or 'Siglas' in linha:
+                break
+                
+            partes = linha.split()
+            if not partes or 'Disciplina' in linha:
+                continue
+                
+            try:
+                disciplina = []
+                notas = []
+                freqs = []
+                current_value = ''
+                
+                # Primeiro item é sempre o nome da disciplina
+                for parte in partes:
+                    if parte.replace('.', '').replace('-', '').isdigit() or parte in ['ET', 'ES', 'EP']:
+                        if current_value:
+                            disciplina.append(current_value.strip())
+                            current_value = ''
+                        notas.append(parte)
+                    elif '%' in parte:
+                        freqs.append(parte.replace('%', ''))
+                    else:
+                        if current_value:
+                            current_value += ' '
+                        current_value += parte
+                
+                if current_value:
+                    disciplina.append(current_value.strip())
+                
+                if disciplina:
+                    nome_disciplina = ' '.join(disciplina)
+                    dados_disciplinas.append({
+                        'disciplina': nome_disciplina,
+                        'notas': notas[:4],  # Primeiros 4 valores são notas dos bimestres
+                        'frequencias': freqs[:4],  # 4 valores de frequência
+                        'media_notas': sum([float(n) if n.replace('.', '').isdigit() else 0 for n in notas[:4]]) / len([n for n in notas[:4] if n.replace('.', '').isdigit() or n in ['ET', 'ES', 'EP']]) if any(n.replace('.', '').isdigit() or n in ['ET', 'ES', 'EP'] for n in notas[:4]) else 0,
+                        'media_freq': sum([float(f) for f in freqs if f and f != '-']) / len([f for f in freqs if f and f != '-']) if freqs else 0,
+                        'bimestres_cursados': [i+1 for i, (n, f) in enumerate(zip(notas[:4], freqs[:4])) if (n.replace('.', '').isdigit() or n in ['ET', 'ES', 'EP']) or (f and f != '-')]
+                    })
+                
+            except Exception as e:
+                print(f"Erro ao processar linha: {linha}")
+                print(f"Erro: {str(e)}")
+                continue
+    
+    return info_aluno, dados_disciplinas
+
+def processar_boletim(file):
+    """Função principal que processa o boletim e gera o relatório."""
+    temp_dir = None
+    try:
+        print("Iniciando processamento do arquivo...")
+        
+        if file is None:
+            return None, "Nenhum arquivo foi fornecido."
+        
+        # Criar diretório temporário
+        temp_dir = tempfile.mkdtemp()
+        print(f"Diretório temporário criado: {temp_dir}")
+        
+        # Tentar ler o conteúdo do arquivo
+        try:
+            if isinstance(file, bytes):
+                conteudo = file.decode('utf-8')
+            else:
+                conteudo = file.read().decode('utf-8')
+                
+            # Extrair dados diretamente do texto
+            info_aluno, disciplinas_dados = extrair_dados_direto(conteudo)
+            
+            if not disciplinas_dados:
+                return None, "Não foi possível extrair dados do arquivo."
+            
+            # Separar disciplinas por categoria
+            categorias = separar_disciplinas_por_categoria(disciplinas_dados)
+            nivel = categorias['nivel']
+            nivel_texto = "Ensino Médio" if nivel == "medio" else "Ensino Fundamental"
+            
+            # Gerar gráficos
+            print("Gerando gráficos...")
+            grafico_basica = plotar_evolucao_bimestres(
+                categorias['formacao_basica'],
+                temp_dir,
+                titulo=f"Evolução das Médias - Formação Geral Básica ({nivel_texto})",
+                nome_arquivo='evolucao_basica.png'
+            )
+            
+            grafico_diversificada = plotar_evolucao_bimestres(
+                categorias['diversificada'],
+                temp_dir,
+                titulo=f"Evolução das Médias - Parte Diversificada ({nivel_texto})",
+                nome_arquivo='evolucao_diversificada.png'
+            )
+            
+            grafico_medias = plotar_graficos_destacados(disciplinas_dados, temp_dir)
+            print("Gráficos gerados")
+            
+            # Criar DataFrame simulado para manter compatibilidade
+            df = pd.DataFrame(disciplinas_dados)
+            df.attrs.update(info_aluno)
+            
+            # Gerar PDF
+            print("Gerando relatório PDF...")
+            pdf_path = gerar_relatorio_pdf(df, disciplinas_dados, grafico_basica, grafico_diversificada, grafico_medias)
+            print("Relatório PDF gerado")
+            
+            # Criar arquivo de retorno
+            output_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
+            output_path = output_file.name
+            shutil.copy2(pdf_path, output_path)
+            
+            return output_path, "Relatório gerado com sucesso!"
+            
+        except Exception as e:
+            print(f"Erro no processamento dos dados: {str(e)}")
+            return None, f"Erro ao processar os dados: {str(e)}"
+        
+    except Exception as e:
+        print(f"Erro durante o processamento: {str(e)}")
+        return None, f"Erro ao processar o arquivo: {str(e)}"
+        
+    finally:
+        if temp_dir and os.path.exists(temp_dir):
+            try:
+                shutil.rmtree(temp_dir)
+                print("Arquivos temporários limpos")
+            except Exception as e:
+                print(f"Erro ao limpar arquivos temporários: {str(e)}")
 
 # Interface Gradio
 iface = gr.Interface(
