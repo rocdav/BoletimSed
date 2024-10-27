@@ -694,13 +694,13 @@ iface = gr.Interface(
     elem_id="boletim_analyzer"
 )
 
-# Interface Gradio corrigida
+# Interface Gradio
 iface = gr.Interface(
     fn=processar_boletim,
     inputs=gr.File(
         label="Upload do Boletim (PDF)",
-        file_types=[".pdf"],
-        type="binary"  # Corrigido: usar 'binary' em vez de 'file'
+        type="binary",  # Especificar tipo binary
+        file_types=[".pdf"]
     ),
     outputs=[
         gr.File(label="Relatório (PDF)"),
@@ -708,13 +708,11 @@ iface = gr.Interface(
     ],
     title="Análise de Boletim Escolar",
     description="Faça upload do boletim em PDF para gerar um relatório com análises e visualizações.",
-    allow_flagging="never",
-    theme=gr.themes.Base()
+    allow_flagging="never"
 )
 
 if __name__ == "__main__":
     iface.launch(
         server_name="0.0.0.0",
-        share=True,
-        enable_queue=True
+        share=True
     )
