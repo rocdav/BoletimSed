@@ -674,7 +674,11 @@ def processar_boletim(file):
 # Interface Gradio
 iface = gr.Interface(
     fn=processar_boletim,
-    inputs=gr.File(label="Upload do Boletim (PDF)"),
+    inputs=gr.File(
+        label="Upload do Boletim (PDF)",
+        type="binary",
+        file_types=[".pdf"]
+    ),
     outputs=[
         gr.File(label="Relatório (PDF)"),
         gr.Textbox(label="Status")
@@ -685,4 +689,7 @@ iface = gr.Interface(
 )
 
 if __name__ == "__main__":
-    iface.launch(server_name="0.0.0.0")
+    iface.launch(
+        server_name="0.0.0.0",
+        share=True
+    )
