@@ -671,18 +671,36 @@ def processar_boletim(file):
             except Exception as e:
                 print(f"Erro ao limpar arquivos temporários: {str(e)}")
 
-# Interface Gradio
+# Interface Gradio com suporte mobile
 iface = gr.Interface(
     fn=processar_boletim,
-    inputs=gr.File(label="Upload do Boletim (PDF)"),
+    inputs=gr.File(
+        label="Upload do Boletim (PDF)",
+        type="file",
+        file_types=[".pdf"],  # Especifica que só aceita PDFs
+        file_count="single"   # Aceita apenas um arquivo
+    ),
     outputs=[
         gr.File(label="Relatório (PDF)"),
         gr.Textbox(label="Status")
     ],
     title="Análise de Boletim Escolar",
     description="Faça upload do boletim em PDF para gerar um relatório com análises e visualizações.",
-    allow_flagging="never"
+    allow_flagging="never",
+    examples=None,
+    cache_examples=False,
+    theme="default",
+    css="",  # Pode adicionar CSS customizado se necessário
+    elem_id="boletim_analyzer"
 )
 
+# Iniciar o servidor com configurações para mobile
 if __name__ == "__main__":
-    iface.launch(server_name="0.0.0.0")
+    iface.launch(
+        server_name="0.0.0.0",
+        share=True,  # Cria um link público acessível
+        enable_queue=True,  # Habilita fila de processamento
+        show_error=True,  # Mostra erros detalhados
+        debug=True,  # Modo debug para desenvolvimento
+        max_threads=1,  # Controle de concorrência
+    )
