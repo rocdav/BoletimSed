@@ -198,7 +198,7 @@ def gerar_paleta_cores(n_cores):
     return cores_base[:n_cores]
 
 def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
-    """Plota gráfico de evolução das notas por bimestre."""
+    """Plota gráfico de evolução das notas por bimestre com visualização refinada."""
     n_disciplinas = len(disciplinas_dados)
     
     if n_disciplinas == 0:
@@ -212,32 +212,31 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
     
     plt.grid(True, linestyle='--', alpha=0.3, zorder=0)
     
-    # Deslocamento menor para manter as linhas mais próximas mas ainda distinguíveis
-    deslocamentos = np.linspace(-0.05, 0.05, n_disciplinas)
+    # Deslocamento ainda menor e mais refinado
+    deslocamentos = np.linspace(-0.03, 0.03, n_disciplinas)
     
-    # Dicionário para armazenar valores por posição
-    notas_por_posicao = {}
+    # Estrutura para armazenar as posições das anotações já utilizadas
+    anotacoes_usadas = {}  # formato: {bimestre: [(y, texto)]}
     
-    # Primeira passagem: coletar todos os valores
+    # Primeira passagem: coletar todos os valores e determinar grupos
+    grupos_notas = {}  # {bimestre: {nota: [índices]}}
     for idx, disc_data in enumerate(disciplinas_dados):
         notas = pd.Series(disc_data['notas'])
         bimestres_cursados = disc_data['bimestres_cursados']
-        desloc = deslocamentos[idx]
         
         if bimestres_cursados:
             notas_validas = [nota for i, nota in enumerate(notas, 1) if i in bimestres_cursados and nota is not None]
-            bimestres = [bim + desloc for bim in bimestres_cursados if notas[bim-1] is not None]
+            bimestres = [bim for bim in bimestres_cursados if notas[bim-1] is not None]
             
             for bim, nota in zip(bimestres, notas_validas):
                 if nota is not None:
-                    # Usar valor exato para agrupar apenas notas idênticas
-                    if bim not in notas_por_posicao:
-                        notas_por_posicao[bim] = {}
-                    if nota not in notas_por_posicao[bim]:
-                        notas_por_posicao[bim][nota] = []
-                    notas_por_posicao[bim][nota].append((idx, nota))
+                    if bim not in grupos_notas:
+                        grupos_notas[bim] = {}
+                    if nota not in grupos_notas[bim]:
+                        grupos_notas[bim][nota] = []
+                    grupos_notas[bim][nota].append(idx)
 
-    # Segunda passagem: plotar e adicionar anotações
+    # Segunda passagem: plotar e anotar
     for idx, disc_data in enumerate(disciplinas_dados):
         notas = pd.Series(disc_data['notas'])
         bimestres_cursados = disc_data['bimestres_cursados']
@@ -253,34 +252,44 @@ def plotar_evolucao_bimestres(disciplinas_dados, temp_dir):
                 plt.plot(bimestres_deslocados, notas_validas,
                         color=cores[idx % len(cores)],
                         marker=marcadores[idx % len(marcadores)],
-                        markersize=8,
-                        linewidth=2,
+                        markersize=7,  # Reduzido para menor sobreposição
+                        linewidth=1.5,  # Linha mais fina
                         label=disc_data['disciplina'],
                         linestyle=estilos_linha[idx % len(estilos_linha)],
                         alpha=0.8)
                 
-                # Adicionar anotações com posicionamento inteligente
+                # Adicionar anotações com posicionamento otimizado
                 for bim_orig, bim_desloc, nota in zip(bimestres, bimestres_deslocados, notas_validas):
                     if nota is not None:
-                        # Verificar quantas notas iguais existem nesta posição
-                        notas_iguais = notas_por_posicao[bim_desloc].get(nota, [])
-                        idx_atual = notas_iguais.index((idx, nota))
-                        
-                        if idx_atual == 0:  # Apenas anotar a primeira ocorrência
-                            # Calcular deslocamento vertical baseado no número de notas próximas
-                            y_offset = 5 + (len(notas_iguais) * 2)
+                        # Verificar se é o primeiro índice para esta nota neste bimestre
+                        if grupos_notas[bim_orig][nota][0] == idx:
+                            # Determinar posição vertical da anotação
+                            if bim_orig not in anotacoes_usadas:
+                                anotacoes_usadas[bim_orig] = []
                             
-                            plt.annotate(f"{nota:.1f}",
-                                       (bim_desloc, nota),
+                            # Encontrar posição vertical disponível
+                            y_base = nota
+                            y_offset = 10
+                            texto = f"{nota:.1f}"
+                            
+                            # Verificar sobreposição com anotações existentes
+                            while any(abs(y - (y_base + y_offset/20)) < 0.4 for y, _ in anotacoes_usadas.get(bim_orig, [])):
+                                y_offset += 5
+                            
+                            # Adicionar anotação
+                            plt.annotate(texto,
+                                       (bim_orig, nota),
                                        textcoords="offset points",
                                        xytext=(0, y_offset),
                                        ha='center',
                                        va='bottom',
                                        fontsize=8,
-                                       bbox=dict(facecolor='white', 
+                                       bbox=dict(facecolor='white',
                                                edgecolor='none',
-                                               alpha=0.7,
+                                               alpha=0.8,
                                                pad=0.5))
+                            
+                            anotacoes_usadas[bim_orig].append((nota + y_offset/20, texto))
     
     plt.title('Evolução das Médias por Disciplina ao Longo dos Bimestres',
              pad=20, fontsize=12, fontweight='bold')
