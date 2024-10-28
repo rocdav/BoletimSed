@@ -304,7 +304,7 @@ def gerar_paleta_cores(n_cores: int) -> List[str]:
 def plotar_evolucao_bimestres(disciplinas_dados: List[Dict], temp_dir: str, 
                              titulo: Optional[str] = None, 
                              nome_arquivo: Optional[str] = None) -> str:
-    plt.style.use('seaborn')
+    plt.style.use('seaborn-v0_8-darkgrid')
     fig, ax = plt.subplots(figsize=(11.69, 8.27))
 
     # (Configurações do gráfico e plotagem dos dados aqui)
