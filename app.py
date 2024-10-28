@@ -278,7 +278,7 @@ def separar_disciplinas_por_categoria(disciplinas_dados: List[Dict]) -> Dict:
         'nivel': nivel,
         'formacao_basica': formacao_basica,
         'diversificada': diversificada
-
+    }
 # Funções de plotagem
 def gerar_paleta_cores(n_cores: int) -> List[str]:
     """Gera uma paleta de cores harmoniosa."""
