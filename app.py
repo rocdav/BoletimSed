@@ -38,6 +38,34 @@ CONCEITOS_VALIDOS = ['ES', 'EP', 'ET']
 COR_APROVADO = '#2ECC71'  # Verde suave
 COR_REPROVADO = '#E74C3C'  # Vermelho suave
 
+# Definição das disciplinas de formação básica
+FORMACAO_BASICA = {
+    'fundamental': {
+        'LINGUA PORTUGUESA',
+        'MATEMATICA',
+        'HISTORIA',
+        'GEOGRAFIA',
+        'CIENCIAS',
+        'LINGUA ESTRANGEIRA INGLES',
+        'ARTE',
+        'EDUCACAO FISICA'
+    },
+    'medio': {
+        'LINGUA PORTUGUESA',
+        'MATEMATICA',
+        'HISTORIA',
+        'GEOGRAFIA',
+        'BIOLOGIA',
+        'FISICA',
+        'QUIMICA',
+        'INGLES',
+        'FILOSOFIA',
+        'SOCIOLOGIA',
+        'ARTE',
+        'EDUCACAO FISICA'
+    }
+}
+
 # Context managers
 @contextmanager
 def temp_directory():
