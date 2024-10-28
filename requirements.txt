@@ -1,8 +1,25 @@
-gradio==3.50.2
+# Dependências principais
+gradio==4.4.1
+pandas==2.1.1
 numpy==1.24.3
-pandas==2.0.3
-matplotlib==3.7.1
+matplotlib==3.8.0
+fpdf==1.7.2
 camelot-py[cv]==0.11.0
-PyPDF2==1.26.0
-fpdf2==2.7.5
+opencv-python-headless==4.8.1.78
+
+# Dependências para processamento de PDFs
+PyPDF2==3.0.1
 ghostscript==0.7
+pdfminer.six==20221105
+
+# Dependências para manipulação de imagens e cores
+Pillow==10.0.1
+colorsys
+
+# Dependências para logging e tipagem
+typing-extensions==4.8.0
+python-logging-handlers==0.1.0
+
+# Dependências opcionais mas recomendadas
+seaborn==0.13.0  # Para estilos de gráficos melhorados
+tqdm==4.66.1     # Para barras de progresso
