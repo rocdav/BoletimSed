@@ -425,6 +425,42 @@ def plotar_evolucao_bimestres(disciplinas_dados: List[Dict], temp_dir: str,
     
     return plot_path
 
+            edgecolor='none',
+            alpha=0.8,
+            pad=5,
+            boxstyle='round,pad=0.5'
+        )
+    )
+    
+    # Aviso de reprovação estilizado
+    if freq_global < LIMITE_APROVACAO_FREQ:
+        plt.figtext(0.5, 0.02,
+                   "Atenção: Risco de Reprovação por Baixa Frequência",
+                   ha="center",
+                   fontsize=12,
+                   color=COR_REPROVADO,
+                   weight='bold',
+                   bbox=dict(
+                       facecolor='#FFEBEE',
+                       edgecolor=COR_REPROVADO,
+                       alpha=0.9,
+                       pad=5,
+                       boxstyle='round,pad=0.5'
+                   ))
+    
+    plt.tight_layout()
+    
+    # Salvar com alta qualidade
+    plot_path = os.path.join(temp_dir, 'medias_frequencias.png')
+    plt.savefig(plot_path,
+                bbox_inches='tight',
+                dpi=300,
+                facecolor='white',
+                edgecolor='none')
+    plt.close()
+    
+    return plot_path
+
 # Funções de processamento do PDF e geração de relatórios
 def gerar_relatorio_pdf(df: pd.DataFrame, disciplinas_dados: List[Dict],
                        grafico_basica: str, grafico_diversificada: str,
