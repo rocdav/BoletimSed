@@ -514,6 +514,7 @@ def plotar_graficos_destacados(disciplinas_dados: List[Dict], temp_dir: str) -> 
 def gerar_relatorio_pdf(df: pd.DataFrame, disciplinas_dados: List[Dict],
                        grafico_basica: str, grafico_diversificada: str,
                        grafico_medias: str) -> str:
+    """Gera relatório PDF com análise completa."""
     pdf = PDFReport()
     pdf.set_auto_page_break(auto=True, margin=15)
     
@@ -534,7 +535,7 @@ def gerar_relatorio_pdf(df: pd.DataFrame, disciplinas_dados: List[Dict],
     # Nome do aluno
     if hasattr(df, 'attrs') and 'nome' in df.attrs:
         pdf.set_font('Helvetica', 'B', 11)
-        pdf.cell(30, 7, 'Nome:', 0, 0)
+        pdf.cell(30, 7, 'Nome:', new_x=XPos.RIGHT, new_y=YPos.TOP)
         pdf.set_font('Helvetica', '', 11)
         pdf.cell(0, 7, df.attrs['nome'],
                 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -548,100 +549,50 @@ def gerar_relatorio_pdf(df: pd.DataFrame, disciplinas_dados: List[Dict],
              0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='R')
     pdf.ln(15)
     
-    # Gráficos de evolução
-    pdf.set_font('Helvetica', 'B', 14)
-    pdf.cell(0, 10, 'Evolução das Notas - Formação Geral Básica',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(10)
-    pdf.image(grafico_basica, x=10, w=190)
-    
-    # Segunda página - Parte Diversificada
-    pdf.add_page()
-    pdf.set_font('Helvetica', 'B', 14)
-    pdf.cell(0, 10, 'Evolução das Notas - Parte Diversificada',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(10)
-    pdf.image(grafico_diversificada, x=10, w=190)
-    
-    # Terceira página - Médias e Frequências
-    pdf.add_page()
-    pdf.set_font('Helvetica', 'B', 14)
-    pdf.cell(0, 10, 'Análise de Médias e Frequências',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(10)
-    pdf.image(grafico_medias, x=10, w=190)
-    
-    # Quarta página - Análise Detalhada
-    pdf.add_page()
-    pdf.set_font('Helvetica', 'B', 14)
-    pdf.cell(0, 10, 'Análise Detalhada',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(10)
-    
-    # Resumo geral
-    medias_notas = [d['media_notas'] for d in disciplinas_dados]
-    medias_freq = [d['media_freq'] for d in disciplinas_dados]
-    media_global = np.mean(medias_notas)
-    freq_global = np.mean(medias_freq)
-    
-    pdf.set_font('Helvetica', 'B', 12)
-    pdf.cell(0, 7, 'Resumo Geral:',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.ln(5)
-    
-    pdf.set_font('Helvetica', '', 11)
-    pdf.cell(0, 7, f'Média Global: {media_global:.1f}',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.cell(0, 7, f'Frequência Global: {freq_global:.1f}%',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.ln(10)
-    
-    # Pontos de atenção
-    pdf.set_font('Helvetica', 'B', 12)
-    pdf.cell(0, 10, 'Pontos de Atenção:',
-             0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-    pdf.ln(5)
-    
-    pdf.set_font('Helvetica', '', 10)
-    disciplinas_risco = []
-    for disc_data in disciplinas_dados:
-        avisos = []
-        if disc_data['media_notas'] < LIMITE_APROVACAO_NOTA:
-            avisos.append(
-                f"Média de notas abaixo de {LIMITE_APROVACAO_NOTA} ({disc_data['media_notas']:.1f})"
-            )
-        if disc_data['media_freq'] < LIMITE_APROVACAO_FREQ:
-            avisos.append(
-                f"Frequência abaixo de {LIMITE_APROVACAO_FREQ}% ({disc_data['media_freq']:.1f}%)"
-            )
-        
-        if avisos:
-            disciplinas_risco.append((disc_data['disciplina'], avisos))
-    
-    if disciplinas_risco:
-        for disc, avisos in disciplinas_risco:
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(0, 7, f'- {disc}:',
-                    0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
-            pdf.set_font('Helvetica', '', 10)
-            for aviso in avisos:
-                pdf.cell(10)  # Indentação
-                pdf.cell(0, 7, f'- {aviso}',
-                        0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+    # Inserir gráficos com verificação
+    if os.path.exists(grafico_basica):
+        pdf.set_font('Helvetica', 'B', 14)
+        pdf.cell(0, 10, 'Evolução das Notas - Formação Geral Básica',
+                 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+        pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+        pdf.ln(10)
+        pdf.image(grafico_basica, x=10, w=190)
     else:
-        pdf.cell(0, 7, 'Nenhum problema identificado.',
-                0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+        logger.error("Gráfico de formação básica não encontrado.")
     
-    pdf.header_footer()
+    pdf.add_page()
+    if os.path.exists(grafico_diversificada):
+        pdf.set_font('Helvetica', 'B', 14)
+        pdf.cell(0, 10, 'Evolução das Notas - Parte Diversificada',
+                 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+        pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+        pdf.ln(10)
+        pdf.image(grafico_diversificada, x=10, w=190)
+    else:
+        logger.error("Gráfico de parte diversificada não encontrado.")
     
-    # Salvar PDF
+    pdf.add_page()
+    if os.path.exists(grafico_medias):
+        pdf.set_font('Helvetica', 'B', 14)
+        pdf.cell(0, 10, 'Análise de Médias e Frequências',
+                 0, new_x=XPos.LMARGIN, new_y=YPos.NEXT, align='L')
+        pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+        pdf.ln(10)
+        pdf.image(grafico_medias, x=10, w=190)
+    else:
+        logger.error("Gráfico de médias e frequências não encontrado.")
+    
+    # Salvar PDF em um arquivo temporário
     with temp_file(suffix='.pdf') as temp_pdf:
         pdf.output(temp_pdf)
-        return temp_pdf
+        
+        # Verifique se o arquivo PDF foi realmente salvo
+        if os.path.exists(temp_pdf):
+            logger.info("Relatório PDF gerado com sucesso.")
+            return temp_pdf
+        else:
+            logger.error("Falha ao salvar o relatório PDF.")
+            return None
 
 def processar_boletim(file) -> Tuple[Optional[str], str]:
     """Função principal que processa o boletim e gera o relatório."""
