@@ -599,29 +599,29 @@ def processar_boletim(file) -> Tuple[Optional[str], str]:
     try:
         if file is None:
             return None, "Nenhum arquivo foi fornecido."
-
+        
         with temp_directory() as temp_dir:
             # Salvar arquivo temporário
             temp_pdf = os.path.join(temp_dir, 'boletim.pdf')
             with open(temp_pdf, 'wb') as f:
                 f.write(file)
-
+            
             if os.path.getsize(temp_pdf) == 0:
                 return None, "O arquivo está vazio."
-
+            
             # Extrair e processar dados
             df = extrair_tabelas_pdf(temp_pdf)
             if df is None or df.empty:
                 return None, "Não foi possível extrair dados do PDF."
-
+            
             disciplinas_dados = obter_disciplinas_validas(df)
             if not disciplinas_dados:
                 return None, "Nenhuma disciplina válida encontrada no boletim."
-
+            
             # Separar disciplinas e determinar nível
             categorias = separar_disciplinas_por_categoria(disciplinas_dados)
             nivel_texto = "Ensino Médio" if categorias['nivel'] == "medio" else "Ensino Fundamental"
-
+            
             # Gerar gráficos em paralelo
             with ThreadPoolExecutor() as executor:
                 futures = {
@@ -645,11 +645,11 @@ def processar_boletim(file) -> Tuple[Optional[str], str]:
                         temp_dir
                     )
                 }
-
+                
                 grafico_basica = futures['basica'].result()
                 grafico_diversificada = futures['diversificada'].result()
                 grafico_medias = futures['medias'].result()
-
+            
             # Gerar relatório final
             pdf_path = gerar_relatorio_pdf(
                 df,
@@ -658,17 +658,16 @@ def processar_boletim(file) -> Tuple[Optional[str], str]:
                 grafico_diversificada,
                 grafico_medias
             )
-
-            # Verificar se o PDF foi criado
-            if not os.path.exists(pdf_path):
+            
+            # Verificar se o arquivo PDF foi criado corretamente
+            if pdf_path and os.path.exists(pdf_path):
+                output_path = os.path.join(temp_dir, 'relatorio_final.pdf')
+                shutil.copy2(pdf_path, output_path)
+                return output_path, "Relatório gerado com sucesso!"
+            else:
                 logger.error("Falha ao gerar o PDF do relatório.")
-                return None, "Erro ao gerar o relatório em PDF."
-
-            # Preparar arquivo de retorno
-            output_path = os.path.join(temp_dir, 'relatorio_final.pdf')
-            shutil.copy2(pdf_path, output_path)
-            return output_path, "Relatório gerado com sucesso!"
-
+                return None, "Erro ao gerar o relatório PDF final."
+            
     except Exception as e:
         logger.exception("Erro durante o processamento")
         return None, f"Erro ao processar o boletim: {str(e)}"
